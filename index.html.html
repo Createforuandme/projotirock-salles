@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProjotiRock — Salles & Bars de concert France</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0a; color: #e0e0e0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header { background: #111; border-bottom: 2px solid #cc2200; padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { font-size: 20px; font-weight: 900; color: #fff; }
+  .logo span { color: #cc2200; }
+  .header-sub { font-size: 13px; color: #666; }
+  .sync-status { margin-left: auto; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .sync-dot.ok { background: #4caf50; }
+  .sync-dot.loading { background: #ffd700; animation: pulse 1s infinite; }
+  .sync-dot.error { background: #cc2200; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .nav { background: #111; border-bottom: 1px solid #1e1e1e; padding: 0 24px; display: flex; gap: 0; overflow-x: auto; scrollbar-width: thin; }
+  .nav-btn { padding: 12px 16px; background: none; border: none; color: #666; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.2s; }
+  .nav-btn:hover { color: #fff; }
+  .nav-btn.active { color: #cc2200; border-bottom-color: #cc2200; font-weight: 600; }
+
+  .dept-nav { background: #0d0d0d; border-bottom: 1px solid #1a1a1a; padding: 8px 24px; display: flex; gap: 6px; flex-wrap: wrap; min-height: 42px; align-items: center; }
+  .dept-btn { padding: 4px 12px; background: #1a1a1a; border: 1px solid #2a2a2a; color: #777; font-size: 12px; border-radius: 14px; cursor: pointer; transition: all 0.2s; }
+  .dept-btn:hover { border-color: #cc2200; color: #fff; }
+  .dept-btn.active { background: #1f0505; border-color: #cc2200; color: #cc2200; }
+
+  .toolbar { background: #111; border-bottom: 1px solid #1e1e1e; padding: 10px 24px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .search-wrap { position: relative; flex: 1; min-width: 180px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #555; }
+  #search { width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 12px 8px 32px; color: #fff; font-size: 13px; outline: none; transition: border-color 0.2s; }
+  #search:focus { border-color: #cc2200; }
+  #search::placeholder { color: #444; }
+
+  .filter-btn { padding: 6px 12px; border-radius: 16px; border: 1px solid #2a2a2a; background: #1a1a1a; color: #777; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .filter-btn:hover { border-color: #cc2200; color: #fff; }
+  .filter-btn.active { background: #cc2200; border-color: #cc2200; color: #fff; }
+
+  .btn-propose { padding: 6px 14px; border-radius: 6px; border: none; background: #cc2200; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: background 0.2s; }
+  .btn-propose:hover { background: #e02200; }
+  .btn-refresh { padding: 6px 12px; border-radius: 6px; border: 1px solid #2a2a2a; background: transparent; color: #666; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+  .btn-refresh:hover { border-color: #4caf50; color: #4caf50; }
+
+  .stats-bar { padding: 6px 24px; display: flex; gap: 20px; background: #0a0a0a; border-bottom: 1px solid #1a1a1a; flex-wrap: wrap; }
+  .stat { font-size: 11px; color: #444; }
+  .stat strong { color: #cc2200; }
+
+  .container { padding: 18px 24px; max-width: 1400px; margin: 0 auto; }
+  .count { font-size: 12px; color: #555; margin-bottom: 12px; }
+
+  .loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px; gap: 16px; }
+  .spinner { width: 40px; height: 40px; border: 3px solid #222; border-top-color: #cc2200; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: #555; }
+
+  .error-screen { text-align: center; padding: 60px 24px; }
+  .error-screen .icon { font-size: 40px; margin-bottom: 12px; }
+  .error-screen p { font-size: 14px; color: #555; line-height: 1.7; }
+
+  .welcome { text-align: center; padding: 60px 24px; color: #555; }
+  .welcome .icon { font-size: 48px; margin-bottom: 16px; }
+  .welcome p { font-size: 14px; line-height: 1.7; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+
+  .card { background: #111; border: 1px solid #1e1e1e; border-radius: 8px; padding: 14px 16px; transition: border-color 0.2s; }
+  .card:hover { border-color: #cc2200; }
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+  .card-nom { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.2; }
+  .type-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .type-salle { background: #1f0a0a; color: #cc6644; border: 1px solid #330a0a; }
+  .type-bar { background: #0a1a2a; color: #4fc3f7; border: 1px solid #0a2a4a; }
+  .type-festival { background: #0a2a0a; color: #4caf50; border: 1px solid #1a4a1a; }
+  .type-asso { background: #1a1a2a; color: #9575cd; border: 1px solid #2a2a4a; }
+  .card-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 4px; }
+  .tag-ville { background: #1a1a1a; color: #aaa; }
+  .tag-dept { background: #111; color: #666; border: 1px solid #1e1e1e; }
+  .tag-capa { background: #111; color: #777; border: 1px solid #1e1e1e; }
+  .card-genres { font-size: 11px; color: #888; margin-bottom: 8px; line-height: 1.5; }
+  .card-genres span { color: #cc6644; }
+  .card-footer { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #1a1a1a; align-items: center; }
+  .btn-site { font-size: 11px; padding: 3px 9px; border-radius: 4px; border: 1px solid #cc2200; color: #cc2200; text-decoration: none; transition: all 0.2s; }
+  .btn-site:hover { background: #cc2200; color: #fff; }
+  .card-note { font-size: 11px; color: #555; font-style: italic; flex: 1; }
+
+  .empty { text-align: center; padding: 60px; color: #444; font-size: 15px; }
+
+  .ville-section { margin-bottom: 24px; }
+  .ville-title { font-size: 13px; font-weight: 700; color: #cc2200; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #1e1e1e; }
+
+  .propose-banner { background: #1a1a0a; border: 1px solid #333; border-radius: 8px; padding: 12px 18px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .propose-banner p { font-size: 13px; color: #888; flex: 1; }
+  .propose-banner strong { color: #ffd700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PROJOTI<span>ROCK</span></div>
+  <div class="header-sub">— Salles & Bars de concert · France</div>
+  <div class="sync-status">
+    <div class="sync-dot loading" id="sync-dot"></div>
+    <span id="sync-text" style="color:#666;font-size:12px;">Chargement...</span>
+  </div>
+</header>
+
+<div class="nav" id="nav-regions">
+  <button class="nav-btn active" onclick="selectRegion('')">🇫🇷 Toute la France</button>
+</div>
+
+<div class="dept-nav" id="nav-depts"></div>
+
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search" placeholder="Rechercher une salle, une ville, un genre..." autocomplete="off">
+  </div>
+  <button class="filter-btn active" data-filter="tous">Tous</button>
+  <button class="filter-btn" data-filter="salle">🎭 Salles</button>
+  <button class="filter-btn" data-filter="bar">🍺 Bars</button>
+  <button class="filter-btn" data-filter="festival">🎪 Festivals</button>
+  <button class="filter-btn" data-filter="asso">🤝 Assos</button>
+  <button class="btn-refresh" onclick="loadData()" title="Actualiser depuis Google Sheets">↻ Actualiser</button>
+  <a class="btn-propose" id="btn-propose" href="#" target="_blank">+ Proposer un lieu</a>
+</div>
+
+<div class="stats-bar">
+  <div class="stat">Total : <strong id="stat-total">—</strong> lieux</div>
+  <div class="stat">Affichés : <strong id="stat-affich">—</strong></div>
+  <div class="stat" id="stat-maj" style="margin-left:auto;"></div>
+</div>
+
+<div class="container">
+  <div class="count" id="result-count"></div>
+  <div id="grid-container">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <div class="loading-text">Connexion à Google Sheets...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONFIGURATION — à modifier si besoin
+// ============================================================
+const SHEET_ID = '1csxZ8rg1R7fv4YJsd1J3QJopVFqpnHeCjQJPGdkzvb0';
+const SHEET_NAME = 'ProjotiRock_Salles_France';
+const FORM_URL = 'https://docs.google.com/forms/d/1zhf-od2ZvRBFqUf2oR8mknXZWlLM5UoIZwH8aYmpVxE/viewform';
+
+// ============================================================
+const API_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+
+let DATA = [];
+let currentRegion = '';
+let currentDept = '';
+let currentFilter = 'tous';
+let currentSearch = '';
+
+function norm(s) {
+  return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+}
+
+// ---- Chargement depuis Google Sheets ----
+async function loadData() {
+  setSyncStatus('loading', 'Actualisation...');
+  try {
+    const res = await fetch(API_URL + '&t=' + Date.now());
+    const text = await res.text();
+    // Google retourne du JSONP : google.visualization.Query.setResponse({...})
+    const json = JSON.parse(text.substring(47, text.length - 2));
+    const rows = json.table.rows;
+    const cols = json.table.cols.map(c => c.label.toLowerCase().trim());
+
+    DATA = rows.map(row => {
+      const obj = {};
+      cols.forEach((col, i) => {
+        obj[col] = row.c[i]?.v?.toString().trim() || '';
+      });
+      // Normaliser genres en tableau
+      obj.genres = obj.genres ? obj.genres.split(',').map(g => g.trim()).filter(Boolean) : [];
+      // Normaliser type
+      obj.type = obj.type?.toLowerCase() || 'salle';
+      return obj;
+    }).filter(r => r.nom);
+
+    setSyncStatus('ok', `${DATA.length} lieux · mis à jour ${new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}`);
+    document.getElementById('stat-maj').textContent = `Dernière sync : ${new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}`;
+
+    buildRegionNav();
+    buildDeptNav();
+    render();
+
+  } catch(e) {
+    console.error(e);
+    setSyncStatus('error', 'Erreur de connexion');
+    document.getElementById('grid-container').innerHTML = `
+      <div class="error-screen">
+        <div class="icon">⚠️</div>
+        <p>Impossible de charger les données depuis Google Sheets.<br>
+        Vérifie que le Sheet est bien en accès public (Lecteur).<br><br>
+        <span style="font-size:12px;color:#444">${e.message}</span></p>
+      </div>`;
+  }
+}
+
+function setSyncStatus(state, text) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  dot.className = 'sync-dot ' + state;
+  txt.textContent = text;
+  txt.style.color = state === 'ok' ? '#4caf50' : state === 'error' ? '#cc2200' : '#ffd700';
+}
+
+// ---- Navigation ----
+function buildRegionNav() {
+  const regions = [...new Set(DATA.map(s => s.region).filter(Boolean))].sort();
+  const nav = document.getElementById('nav-regions');
+  let html = `<button class="nav-btn ${!currentRegion ? 'active' : ''}" onclick="selectRegion('')">🇫🇷 Toute la France</button>`;
+  regions.forEach(r => {
+    const count = DATA.filter(s => s.region === r).length;
+    html += `<button class="nav-btn ${currentRegion === r ? 'active' : ''}" onclick="selectRegion('${r.replace(/'/g,"\\'")}')">
+      ${r} <span style="font-size:10px;opacity:0.5">(${count})</span>
+    </button>`;
+  });
+  nav.innerHTML = html;
+  document.getElementById('stat-total').textContent = DATA.length;
+}
+
+function buildDeptNav() {
+  const nav = document.getElementById('nav-depts');
+  if (!currentRegion) { nav.innerHTML = ''; return; }
+  const deptMap = {};
+  DATA.filter(s => s.region === currentRegion && s.dept).forEach(s => {
+    if (!deptMap[s.dept]) deptMap[s.dept] = new Set();
+    deptMap[s.dept].add(s.ville);
+  });
+  const depts = Object.keys(deptMap).sort();
+  let html = `<button class="dept-btn ${!currentDept ? 'active' : ''}" onclick="selectDept('')">Tout</button>`;
+  depts.forEach(d => {
+    const villes = [...deptMap[d]].slice(0, 2).join(', ');
+    html += `<button class="dept-btn ${currentDept === d ? 'active' : ''}" onclick="selectDept('${d}')">
+      ${d} — ${villes}${deptMap[d].size > 2 ? '...' : ''}
+    </button>`;
+  });
+  nav.innerHTML = html;
+}
+
+function selectRegion(r) {
+  currentRegion = r;
+  currentDept = '';
+  buildRegionNav();
+  buildDeptNav();
+  render();
+}
+
+function selectDept(d) {
+  currentDept = d;
+  buildDeptNav();
+  render();
+}
+
+// ---- Filtrage ----
+function getFiltered() {
+  const q = norm(currentSearch);
+  return DATA.filter(s => {
+    if (currentRegion && s.region !== currentRegion) return false;
+    if (currentDept && s.dept !== currentDept) return false;
+    if (currentFilter !== 'tous' && s.type !== currentFilter) return false;
+    if (q && !(
+      norm(s.nom).includes(q) ||
+      norm(s.ville).includes(q) ||
+      norm(s.genres.join(' ')).includes(q) ||
+      norm(s.note||'').includes(q) ||
+      norm(s.region||'').includes(q)
+    )) return false;
+    return true;
+  });
+}
+
+// ---- Rendu ----
+function render() {
+  const filtered = getFiltered();
+  document.getElementById('stat-affich').textContent = filtered.length;
+  document.getElementById('result-count').textContent =
+    filtered.length + ' lieu' + (filtered.length > 1 ? 'x' : '') +
+    (currentRegion ? ` en ${currentRegion}` : ' en France');
+
+  const gc = document.getElementById('grid-container');
+
+  if (!filtered.length) {
+    gc.innerHTML = '<div class="empty">Aucun lieu trouvé avec ces critères.</div>';
+    return;
+  }
+
+  // Bannière proposition si Form configuré
+  const banner = FORM_URL
+    ? `<div class="propose-banner">
+        <p>📍 Tu connais un lieu qui manque ? <strong>Propose-le !</strong> Les données sont partagées avec toute la communauté.</p>
+        <a href="${FORM_URL}" target="_blank" class="btn-propose">+ Proposer un lieu</a>
+      </div>`
+    : `<div class="propose-banner">
+        <p>📍 Tu connais un lieu qui manque ? Contacte <strong>ProjotiRock</strong> pour l'ajouter à la base collaborative.</p>
+      </div>`;
+
+  // Grouper par ville
+  const byVille = {};
+  filtered.forEach(s => {
+    const k = (s.ville || 'Autre').trim();
+    if (!byVille[k]) byVille[k] = [];
+    byVille[k].push(s);
+  });
+  const villes = Object.keys(byVille).sort();
+
+  gc.innerHTML = banner + villes.map(v =>
+    `<div class="ville-section">
+      <div class="ville-title">📍 ${v} — ${byVille[v].length} lieu${byVille[v].length>1?'x':''}</div>
+      <div class="grid">${byVille[v].map(s => card(s)).join('')}</div>
+    </div>`
+  ).join('');
+}
+
+function card(s) {
+  const typeMap = { salle:'type-salle', bar:'type-bar', festival:'type-festival', asso:'type-asso' };
+  const typeLabel = { salle:'🎭 Salle', bar:'🍺 Bar', festival:'🎪 Festival', asso:'🤝 Association' };
+  const tc = typeMap[s.type] || 'type-salle';
+  const tl = typeLabel[s.type] || s.type;
+  const genres = s.genres.join(' · ');
+  const site = s.site ? `<a href="${s.site}" target="_blank" class="btn-site">🌐 Site</a>` : '';
+  const capa = s.capacite ? `<span class="tag tag-capa">👥 ~${s.capacite}</span>` : '';
+
+  return `<div class="card">
+    <div class="card-header">
+      <div class="card-nom">${s.nom}</div>
+      <span class="type-badge ${tc}">${tl}</span>
+    </div>
+    <div class="card-meta">
+      <span class="tag tag-ville">📍 ${s.ville}</span>
+      ${s.dept ? `<span class="tag tag-dept">${s.dept}</span>` : ''}
+      ${capa}
+    </div>
+    ${genres ? `<div class="card-genres">Genres : <span>${genres}</span></div>` : ''}
+    ${s.note ? `<div class="card-footer"><div class="card-note">${s.note}</div>${site}</div>` : site ? `<div class="card-footer">${site}</div>` : ''}
+  </div>`;
+}
+
+// ---- Events ----
+document.getElementById('search').addEventListener('input', e => {
+  currentSearch = e.target.value;
+  render();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+// Mettre à jour le lien du bouton "Proposer"
+if (FORM_URL) {
+  document.getElementById('btn-propose').href = FORM_URL;
+} else {
+  document.getElementById('btn-propose').style.opacity = '0.4';
+  document.getElementById('btn-propose').style.cursor = 'default';
+  document.getElementById('btn-propose').onclick = (e) => {
+    e.preventDefault();
+    alert('Le formulaire de proposition sera disponible prochainement.');
+  };
+}
+
+// Actualisation automatique toutes les 5 minutes
+setInterval(loadData, 5 * 60 * 1000);
+
+// Chargement initial
+loadData();
+</script>
+</body>
+</html>
